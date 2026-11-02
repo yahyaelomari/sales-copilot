@@ -104,6 +104,47 @@ class GeneratorServiceTest {
 	}
 
 	@Test
+	void anEmailHasACleanVersionToPasteAndGreetingsNeedNoCitation() {
+		modelSays("Subject: Your mobile app testing\n\nHello [name],\n\nOstorlab scans mobile applications in continuous integration [S1]. Could we talk on Tuesday?\n\nBest regards");
+
+		GeneratorService.Generated result = this.generators.generate(GeneratorKind.EMAIL, "Follow up after a call with a bank about mobile security testing");
+
+		assertThat(result.status()).isEqualTo(GeneratorService.Status.VERIFIED);
+		assertThat(result.text()).contains("[S1]");
+		assertThat(result.clean()).doesNotContain("[S1]").contains("continuous integration.", "[name]");
+	}
+
+	@Test
+	void anEmailWithAnInventedCitationIsNotVerified() {
+		modelSays("Subject: Hello\n\nOstorlab holds every certification [S42].");
+
+		assertThat(this.generators.generate(GeneratorKind.EMAIL, "Mobile security testing for a bank").status()).isEqualTo(GeneratorService.Status.UNVERIFIED);
+	}
+
+	@Autowired
+	GeneratorController controller;
+
+	@Test
+	void aQuestionnaireAnswersOnlyFromProductPages() {
+		modelSays("Ostorlab scans mobile applications in continuous integration [S1].");
+
+		List<GeneratorController.QuestionnaireAnswer> answers = this.controller
+			.questionnaire(new GeneratorController.Questionnaire(List.of("Does the product scan mobile applications?")));
+
+		assertThat(answers.getFirst().answer().sources()).allSatisfy(source -> assertThat(source.collection()).isEqualTo("product"));
+		assertThat(answers.getFirst().answer().sources()).isNotEmpty();
+	}
+
+	@Test
+	void aQuestionTheProductPagesCannotAnswerIsNotFound() {
+		List<GeneratorController.QuestionnaireAnswer> answers = this.controller
+			.questionnaire(new GeneratorController.Questionnaire(List.of("What is a good recipe for chocolate cake with almonds?")));
+
+		assertThat(answers.getFirst().answer().status()).isEqualTo(com.yahyaelomari.presales.answering.AnswerService.Status.NOT_FOUND);
+		verify(this.chatModel, never()).call(any(Prompt.class));
+	}
+
+	@Test
 	void aHostileRequestCannotCloseItsTag() {
 		modelSays("ANSWER: Ostorlab scans mobile apps [S1].");
 
