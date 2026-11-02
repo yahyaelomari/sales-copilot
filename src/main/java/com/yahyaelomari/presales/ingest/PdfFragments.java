@@ -26,11 +26,34 @@ final class PdfFragments {
 
 	private static final Pattern PCI_UNITS = Pattern.compile(PCI.pattern() + "|" + PCI_HEADING.pattern());
 
+	private static final int ARTICLE_MAX_JUMP = 3;
+
 	private PdfFragments() {
 	}
 
 	static List<Fragment> articles(List<String> pages, int firstPage) {
-		return split(pages, firstPage, ARTICLE, unit -> capitalized(unit.replaceAll("\\s+", " ")));
+		return split(pages, firstPage, ARTICLE, PdfFragments::isNextArticle, unit -> capitalized(unit.replaceAll("\\s+", " ")));
+	}
+
+	/**
+	 * Articles run in order. A number far ahead or behind is a footnote quoting another text,
+	 * as law 09-08 does with its decree, and must not relabel what follows.
+	 */
+	private static boolean isNextArticle(String current, String candidate) {
+		int next = articleNumber(candidate);
+		if (current == null || next < 0) {
+			return true;
+		}
+		int last = articleNumber(current);
+		return last < 0 || (next >= last && next <= last + ARTICLE_MAX_JUMP);
+	}
+
+	private static int articleNumber(String unit) {
+		Matcher digits = Pattern.compile("\\d+").matcher(unit);
+		if (digits.find()) {
+			return Integer.parseInt(digits.group());
+		}
+		return unit.toLowerCase().contains("premier") ? 1 : -1;
 	}
 
 	/** Numbered lines in the introduction are not requirements, so those pages get no unit. */
@@ -46,7 +69,7 @@ final class PdfFragments {
 		for (int i = 0; i < start; i++) {
 			add(fragments, null, firstPage + i, pages.get(i));
 		}
-		fragments.addAll(split(pages.subList(start, pages.size()), firstPage + start, PCI_UNITS,
+		fragments.addAll(split(pages.subList(start, pages.size()), firstPage + start, PCI_UNITS, (current, next) -> true,
 				unit -> Character.isDigit(unit.charAt(0)) ? "Requirement " + unit : unit));
 		return fragments;
 	}
@@ -57,7 +80,13 @@ final class PdfFragments {
 
 	}
 
-	private static List<Fragment> split(List<String> pages, int firstPage, Pattern pattern, Namer namer) {
+	private interface Acceptor {
+
+		boolean accepts(String current, String candidate);
+
+	}
+
+	private static List<Fragment> split(List<String> pages, int firstPage, Pattern pattern, Acceptor acceptor, Namer namer) {
 		List<Fragment> fragments = new ArrayList<>();
 		String current = null;
 		for (int i = 0; i < pages.size(); i++) {
@@ -66,8 +95,12 @@ final class PdfFragments {
 			Matcher matcher = pattern.matcher(page);
 			int cursor = 0;
 			while (matcher.find()) {
+				String candidate = namer.name((matcher.group(1) != null) ? matcher.group(1) : matcher.group(2));
+				if (!acceptor.accepts(current, candidate)) {
+					continue;
+				}
 				add(fragments, current, pageNumber, page.substring(cursor, matcher.start()));
-				current = namer.name((matcher.group(1) != null) ? matcher.group(1) : matcher.group(2));
+				current = candidate;
 				cursor = matcher.end();
 			}
 			add(fragments, current, pageNumber, page.substring(cursor));

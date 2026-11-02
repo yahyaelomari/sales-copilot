@@ -16,12 +16,12 @@ class PdfFragmentsTest {
 				Préambule du texte.
 				Article premier
 				Définitions de la loi.
-				Article 23
+				Article 2
 				Le responsable doit protéger
 				les données.
 				"""), 1);
 
-		assertThat(fragments).extracting(Fragment::unit).containsExactly(null, "Article premier", "Article 23");
+		assertThat(fragments).extracting(Fragment::unit).containsExactly(null, "Article premier", "Article 2");
 		assertThat(fragments.get(2).text()).isEqualTo("Le responsable doit protéger les données.");
 	}
 
@@ -54,6 +54,14 @@ class PdfFragmentsTest {
 		assertThat(fragments).extracting(Fragment::unit).containsExactly("Requirement 3.5.1", "Requirement 3.5.2");
 		assertThat(fragments.getFirst().text()).contains("rendered unreadable", "Examine data repositories");
 		assertThat(fragments.getFirst().page()).isEqualTo(80);
+	}
+
+	@Test
+	void aFootnoteQuotingAnotherTextDoesNotRelabelTheArticle() {
+		List<Fragment> fragments = PdfFragments.articles(List.of("Article 12\nLe traitement est soumis.\nArticle 24\nFootnote from a decree.\nArticle 13\nLa suite."), 1);
+
+		assertThat(fragments).extracting(Fragment::unit).containsExactly("Article 12", "Article 13");
+		assertThat(fragments.getFirst().text()).contains("Footnote from a decree");
 	}
 
 	@Test

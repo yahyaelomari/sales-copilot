@@ -1,6 +1,7 @@
 package com.yahyaelomari.presales.ingest;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,7 +10,9 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-/** Runs one job from the command line, then the app exits: scripts/ingest.sh owasp | fetch-web | web | pdf */
+import com.yahyaelomari.presales.mapping.MappingValidator;
+
+/** Runs one job from the command line, then the app exits: scripts/ingest.sh owasp | fetch-web | web | pdf | cwe | check-mapping */
 @Component
 @ConditionalOnProperty("ingest")
 class IngestRunner implements ApplicationRunner {
@@ -26,8 +29,15 @@ class IngestRunner implements ApplicationRunner {
 
 	private final PdfIngester pdf;
 
-	IngestRunner(OwaspIngester owasp, WebFetcher webFetcher, WebIngester webIngester, PdfIngester pdf) {
+	private final CweIngester cwe;
+
+	private final MappingValidator mapping;
+
+	IngestRunner(OwaspIngester owasp, WebFetcher webFetcher, WebIngester webIngester, PdfIngester pdf, CweIngester cwe,
+			MappingValidator mapping) {
 		this.pdf = pdf;
+		this.cwe = cwe;
+		this.mapping = mapping;
 		this.owasp = owasp;
 		this.webFetcher = webFetcher;
 		this.webIngester = webIngester;
@@ -41,6 +51,15 @@ class IngestRunner implements ApplicationRunner {
 			case "fetch-web" -> log.info("Fetched: {}", this.webFetcher.fetch(WebSources.load(), WEB_ROOT));
 			case "web" -> log.info("Web: {}", this.webIngester.ingest(WebSources.load(), WEB_ROOT));
 			case "pdf" -> log.info("PDF: {}", this.pdf.ingest(PdfSources.load(Path.of("library/books.yaml"))));
+			case "cwe" -> log.info("CWE: {}", this.cwe.ingest(Path.of("library/sources/cwe")));
+			case "check-mapping" -> {
+				List<String> problems = this.mapping.problems();
+				problems.forEach(problem -> log.error("Mapping: {}", problem));
+				log.info("Mapping check: {} problems", problems.size());
+				if (!problems.isEmpty()) {
+					throw new IllegalStateException("The mapping table cites sources that are not in the corpus");
+				}
+			}
 			default -> throw new IllegalArgumentException("Unknown ingestion: " + what);
 		}
 	}
