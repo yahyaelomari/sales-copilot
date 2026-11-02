@@ -1,0 +1,5 @@
+# Private ebooks and PDFs: never committed
+library/
+
+# Build output
+target/
