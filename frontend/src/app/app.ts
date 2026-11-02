@@ -11,6 +11,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       <span class="brand">AppSec Presales Copilot</span>
       <nav aria-label="Main">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Ask</a>
+        <a routerLink="/explain" routerLinkActive="active" ariaCurrentWhenActive="page">Explain a finding</a>
+        <a routerLink="/drafts" routerLinkActive="active" ariaCurrentWhenActive="page">Drafts</a>
       </nav>
       <span class="note">Built from public documentation. Not affiliated with any vendor.</span>
     </header>
