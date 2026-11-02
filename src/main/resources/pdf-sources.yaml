@@ -1,0 +1,35 @@
+# Public regulatory PDFs. splitter: ARTICLE (one article per unit), PCI (one requirement per unit), PAGES.
+# Books use the same format in library/books.yaml, which stays out of git.
+sources:
+  - id: pci-dss
+    file: library/PCI-DSS-v4_0_1.pdf
+    collection: compliance
+    source: PCI DSS v4.0.1
+    title: Payment Card Industry Data Security Standard v4.0.1
+    url: https://www.pcisecuritystandards.org/document_library/
+    splitter: PCI
+    licence: PCI SSC, private use only
+  - id: law-09-08
+    file: library/sources/compliance/law-09-08.pdf
+    collection: compliance
+    source: Moroccan law 09-08
+    title: Loi 09-08 relative a la protection des personnes physiques a l'egard du traitement des donnees a caractere personnel
+    url: https://adala.justice.gov.ma/api/uploads/2024/04/30/Protection%20des%20personnes%20physiques-1714464099884.pdf
+    splitter: ARTICLE
+    lang: fr
+  - id: law-05-20
+    file: library/sources/compliance/law-05-20.pdf
+    collection: compliance
+    source: Moroccan law 05-20
+    title: Loi 05-20 relative a la cybersecurite
+    url: https://adala.justice.gov.ma/api/uploads/2024/03/20/La%20cybers%C3%A9curit%C3%A9-1710937403606.pdf
+    splitter: ARTICLE
+    lang: fr
+  - id: dnssi
+    file: library/sources/compliance/dnssi.pdf
+    collection: compliance
+    source: DGSSI DNSSI
+    title: Directive nationale de la securite des systemes d'information (DGSSI)
+    url: https://www.dgssi.gov.ma/fr/publications/directive-nationale-de-la-securite-des-systemes-dinformation-dnssi
+    splitter: PAGES
+    lang: fr

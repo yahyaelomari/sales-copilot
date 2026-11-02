@@ -9,7 +9,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-/** Runs one job from the command line, then the app exits: scripts/ingest.sh owasp | fetch-web | web */
+/** Runs one job from the command line, then the app exits: scripts/ingest.sh owasp | fetch-web | web | pdf */
 @Component
 @ConditionalOnProperty("ingest")
 class IngestRunner implements ApplicationRunner {
@@ -24,7 +24,10 @@ class IngestRunner implements ApplicationRunner {
 
 	private final WebIngester webIngester;
 
-	IngestRunner(OwaspIngester owasp, WebFetcher webFetcher, WebIngester webIngester) {
+	private final PdfIngester pdf;
+
+	IngestRunner(OwaspIngester owasp, WebFetcher webFetcher, WebIngester webIngester, PdfIngester pdf) {
+		this.pdf = pdf;
 		this.owasp = owasp;
 		this.webFetcher = webFetcher;
 		this.webIngester = webIngester;
@@ -37,6 +40,7 @@ class IngestRunner implements ApplicationRunner {
 			case "owasp" -> log.info("OWASP: {}", this.owasp.ingest(Path.of("library/sources/owasp")));
 			case "fetch-web" -> log.info("Fetched: {}", this.webFetcher.fetch(WebSources.load(), WEB_ROOT));
 			case "web" -> log.info("Web: {}", this.webIngester.ingest(WebSources.load(), WEB_ROOT));
+			case "pdf" -> log.info("PDF: {}", this.pdf.ingest(PdfSources.load(Path.of("library/books.yaml"))));
 			default -> throw new IllegalArgumentException("Unknown ingestion: " + what);
 		}
 	}
