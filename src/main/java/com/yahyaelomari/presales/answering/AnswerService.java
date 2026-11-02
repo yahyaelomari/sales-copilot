@@ -136,7 +136,7 @@ public class AnswerService {
 				sources(documents, check.cited()), problems(check));
 	}
 
-	private static List<Source> sources(List<Document> documents, Set<String> cited) {
+	static List<Source> sources(List<Document> documents, Set<String> cited) {
 		List<Source> sources = new ArrayList<>();
 		for (int i = 0; i < documents.size(); i++) {
 			Document d = documents.get(i);
@@ -158,7 +158,7 @@ public class AnswerService {
 		return (metadata.get(HybridRetriever.FOUND_BY) instanceof List<?> lists) ? (List<String>) lists : List.of();
 	}
 
-	private static List<String> problems(CitationChecker.Result check) {
+	static List<String> problems(CitationChecker.Result check) {
 		List<String> problems = new ArrayList<>();
 		check.unknown().forEach(id -> problems.add("Cites a source that was never sent: " + id));
 		check.uncitedSentences().forEach(sentence -> problems.add("No citation: " + sentence));

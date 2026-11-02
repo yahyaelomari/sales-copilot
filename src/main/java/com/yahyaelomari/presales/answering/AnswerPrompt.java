@@ -30,7 +30,7 @@ final class AnswerPrompt {
 			""";
 
 	// A document or a question must not be able to close its tag and pose as a rule.
-	private static final Pattern TAGS = Pattern.compile("(?i)<(/?)\\s*(source|question)");
+	private static final Pattern TAGS = Pattern.compile("(?i)<(/?)\\s*(source|question|finding)");
 
 	private AnswerPrompt() {
 	}
@@ -40,16 +40,19 @@ final class AnswerPrompt {
 	}
 
 	static Prompt build(String question, List<Document> documents) {
-		List<String> parts = new ArrayList<>();
-		for (int i = 0; i < documents.size(); i++) {
-			Document document = documents.get(i);
-			parts.add("<source id=\"" + citationId(i) + "\">\n" + neutralize(document.getText()) + "\n</source>");
-		}
-		parts.add("<question>\n" + neutralize(question) + "\n</question>");
-		return new Prompt(List.of(new SystemMessage(RULES), new UserMessage(String.join("\n\n", parts))));
+		String user = sourceBlocks(documents) + "\n\n<question>\n" + neutralize(question) + "\n</question>";
+		return new Prompt(List.of(new SystemMessage(RULES), new UserMessage(user)));
 	}
 
-	private static String neutralize(String text) {
+	static String sourceBlocks(List<Document> documents) {
+		List<String> parts = new ArrayList<>();
+		for (int i = 0; i < documents.size(); i++) {
+			parts.add("<source id=\"" + citationId(i) + "\">\n" + neutralize(documents.get(i).getText()) + "\n</source>");
+		}
+		return String.join("\n\n", parts);
+	}
+
+	static String neutralize(String text) {
 		return TAGS.matcher(text).replaceAll("&lt;$1$2");
 	}
 
