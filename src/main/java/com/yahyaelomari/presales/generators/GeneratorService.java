@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -76,8 +77,11 @@ public class GeneratorService {
 		}
 
 		Citations.Check check = Citations.check(text, documents);
-		List<String> problems = new ArrayList<>(check.problems());
-		boolean ok = kind == GeneratorKind.EMAIL ? check.unknownCitations().isEmpty() : check.verified();
+		// A greeting or a question in an email states no fact, so only invented citations count there.
+		boolean email = kind == GeneratorKind.EMAIL;
+		List<String> problems = email ? check.unknownCitations().stream().map(id -> "Cites a source that was never sent: " + id).collect(Collectors.toCollection(ArrayList::new))
+				: new ArrayList<>(check.problems());
+		boolean ok = email ? check.unknownCitations().isEmpty() : check.verified();
 		if (text.contains("—") || text.contains("–")) {
 			problems.add("Contains a long dash: replace it before sending.");
 			ok = false;

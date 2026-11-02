@@ -110,6 +110,7 @@ class GeneratorServiceTest {
 		GeneratorService.Generated result = this.generators.generate(GeneratorKind.EMAIL, "Follow up after a call with a bank about mobile security testing");
 
 		assertThat(result.status()).isEqualTo(GeneratorService.Status.VERIFIED);
+		assertThat(result.problems()).isEmpty();
 		assertThat(result.text()).contains("[S1]");
 		assertThat(result.clean()).doesNotContain("[S1]").contains("continuous integration.", "[name]");
 	}

@@ -91,6 +91,11 @@ class CitationCheckerTest {
 	}
 
 	@Test
+	void aListNumberIsNotAClaim() {
+		assertThat(CitationChecker.check("1. What hurts today? [S1]\n2. What do you use now? [S2]", SENT).verified()).isTrue();
+	}
+
+	@Test
 	void aNormalBracketIsNotACitation() {
 		assertThat(CitationChecker.check("See the list [1].", SENT).cited()).isEmpty();
 	}
