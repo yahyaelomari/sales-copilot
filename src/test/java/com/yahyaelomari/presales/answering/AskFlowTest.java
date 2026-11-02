@@ -32,6 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.yahyaelomari.presales.claude.ClaudeCliException;
 
+import reactor.core.publisher.Flux;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -141,6 +142,78 @@ class AskFlowTest {
 	}
 
 	@Test
+	void theCollectionFilterIsApplied() throws Exception {
+		modelAnswers("NOT_FOUND");
+
+		HttpResponse<String> response = post(Map.of("question", "How should sensitive data be stored?", "collections", List.of("product")));
+
+		assertThat(this.json.readTree(response.body()).path("sources").isEmpty()).isTrue();
+		verify(this.chatModel, never()).call(any(Prompt.class));
+	}
+
+	@Test
+	void anUnknownCollectionIsRejected() throws Exception {
+		assertThat(post(Map.of("question", "x", "collections", List.of("secrets"))).statusCode()).isEqualTo(400);
+	}
+
+	@Test
+	void streamingSendsSourcesThenPiecesThenTheCheckedAnswer() throws Exception {
+		when(this.chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(chunk("Store it "), chunk("securely [S1]."), chunk("")));
+
+		String body = stream("How should sensitive data be stored?");
+
+		assertThat(body.indexOf("event:sources")).isLessThan(body.indexOf("event:delta"));
+		assertThat(body.indexOf("event:delta")).isLessThan(body.indexOf("event:done"));
+		assertThat(body).contains("MASVS-STORAGE-1", "Store it ", "\"status\":\"VERIFIED\"");
+	}
+
+	@Test
+	void streamingHidesTheRefusalMarker() throws Exception {
+		when(this.chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(chunk("NOT_"), chunk("FOUND")));
+
+		String body = stream("How should sensitive data be stored?");
+
+		assertThat(body).doesNotContain("event:delta").contains("\"status\":\"NOT_FOUND\"", "Not found in the sources.");
+	}
+
+	@Test
+	void streamingReportsAModelFailureWithTheSources() throws Exception {
+		when(this.chatModel.stream(any(Prompt.class))).thenReturn(Flux.error(new ClaudeCliException("You have hit your limit")));
+
+		String body = stream("How should sensitive data be stored?");
+
+		assertThat(body).contains("MODEL_UNAVAILABLE", "You have hit your limit", "MASVS-STORAGE-1");
+	}
+
+	@Test
+	void streamingAnUnrelatedQuestionNeverCallsTheModel() throws Exception {
+		String body = stream("What is a good recipe for chocolate cake with almonds?");
+
+		assertThat(body).contains("\"status\":\"NOT_FOUND\"");
+		verify(this.chatModel, never()).stream(any(Prompt.class));
+	}
+
+	@Test
+	void searchShowsWhatWouldBeRetrievedWithoutTheModel() throws Exception {
+		HttpResponse<String> response = get("/api/search?q=sensitive%20data%20stored");
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).contains("MASVS-STORAGE-1", "foundBy");
+		verify(this.chatModel, never()).call(any(Prompt.class));
+	}
+
+	@Test
+	void nothingCanWriteToTheKnowledgeBaseOverHttp() throws Exception {
+		HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.port + "/api/passages"))
+			.header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString("{}"))
+			.build();
+		try (HttpClient http = HttpClient.newHttpClient()) {
+			assertThat(http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(404);
+		}
+	}
+
+	@Test
 	void rejectsABadQuestion() throws Exception {
 		assertThat(post(Map.of("question", "  ")).statusCode()).isEqualTo(400);
 		assertThat(post(Map.of("question", "x".repeat(4001))).statusCode()).isEqualTo(400);
@@ -158,7 +231,28 @@ class AskFlowTest {
 		return this.json.readTree(response.body());
 	}
 
-	private HttpResponse<String> post(Map<String, String> body) throws Exception {
+	private static ChatResponse chunk(String text) {
+		return new ChatResponse(List.of(new Generation(new AssistantMessage(text))));
+	}
+
+	private String stream(String question) throws Exception {
+		HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.port + "/api/ask/stream"))
+			.header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString(this.json.writeValueAsString(Map.of("question", question))))
+			.build();
+		try (HttpClient http = HttpClient.newHttpClient()) {
+			return http.send(request, HttpResponse.BodyHandlers.ofString()).body();
+		}
+	}
+
+	private HttpResponse<String> get(String path) throws Exception {
+		try (HttpClient http = HttpClient.newHttpClient()) {
+			return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.port + path)).build(),
+					HttpResponse.BodyHandlers.ofString());
+		}
+	}
+
+	private HttpResponse<String> post(Map<String, ?> body) throws Exception {
 		HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.port + "/api/ask"))
 			.header("Content-Type", "application/json")
 			.POST(HttpRequest.BodyPublishers.ofString(this.json.writeValueAsString(body)))

@@ -15,6 +15,9 @@ import org.springframework.stereotype.Service;
 
 import com.yahyaelomari.presales.claude.ClaudeCliException;
 
+import reactor.core.Disposable;
+import reactor.core.Disposables;
+
 /** The whole RAG loop: retrieve, build the prompt, call the model, check the citations. */
 @Service
 public class AnswerService {
@@ -35,7 +38,7 @@ public class AnswerService {
 	}
 
 	public record Source(String id, String text, String collection, String source, String title, String section,
-			String url, Integer page, double score, boolean cited, List<String> foundBy) {
+			String url, Integer page, Integer pageEnd, double score, boolean cited, List<String> foundBy) {
 	}
 
 	public record Answer(Status status, String answer, List<Source> sources, List<String> problems) {
@@ -50,8 +53,50 @@ public class AnswerService {
 		this.chatModel = chatModel;
 	}
 
-	public Answer answer(String question) {
-		List<Document> documents = this.retriever.retrieve(new Query(question));
+	/** Called as a streamed answer progresses. */
+	public interface StreamListener {
+
+		void sources(List<Source> sources);
+
+		void delta(String text);
+
+		void done(Answer answer);
+
+	}
+
+	public record StreamHandle(Disposable subscription) {
+	}
+
+	/** Sources go out first, so the user has something to read while the model starts. */
+	public StreamHandle stream(String question, List<String> collections, StreamListener listener) {
+		List<Document> documents = retrieve(question, collections);
+		if (documents.isEmpty()) {
+			listener.sources(List.of());
+			listener.done(new Answer(Status.NOT_FOUND, NOT_FOUND_TEXT, List.of(), List.of()));
+			return new StreamHandle(Disposables.disposed());
+		}
+		listener.sources(sources(documents, Set.of()));
+		StringBuilder text = new StringBuilder();
+		Disposable subscription = this.chatModel.stream(AnswerPrompt.build(question, documents)).subscribe(chunk -> {
+			String delta = chunk.getResult().getOutput().getText();
+			if (delta != null && !delta.isEmpty()) {
+				text.append(delta);
+				// The refusal marker is for the code, so it is never shown as it arrives.
+				if (!AnswerPrompt.NOT_FOUND_MARKER.startsWith(text.toString().strip())) {
+					listener.delta(delta);
+				}
+			}
+		}, error -> listener.done(unavailable(error, documents)), () -> listener.done(checked(text.toString().strip(), documents)));
+		return new StreamHandle(subscription);
+	}
+
+	/** Retrieval only, with no model call. */
+	public List<Source> search(String question, List<String> collections) {
+		return sources(retrieve(question, collections), Set.of());
+	}
+
+	public Answer answer(String question, List<String> collections) {
+		List<Document> documents = retrieve(question, collections);
 		if (documents.isEmpty()) {
 			// Nothing to ground an answer on, so the model is not even called.
 			return new Answer(Status.NOT_FOUND, NOT_FOUND_TEXT, List.of(), List.of());
@@ -63,9 +108,21 @@ public class AnswerService {
 			text = result.getOutput().getText().strip();
 		}
 		catch (ClaudeCliException ex) {
-			return new Answer(Status.MODEL_UNAVAILABLE, null, sources(documents, Set.of()), List.of(ex.getMessage()));
+			return unavailable(ex, documents);
 		}
+		return checked(text, documents);
+	}
 
+	private List<Document> retrieve(String question, List<String> collections) {
+		Map<String, Object> context = collections.isEmpty() ? Map.of() : Map.of(HybridRetriever.COLLECTIONS, collections);
+		return this.retriever.retrieve(Query.builder().text(question).context(context).build());
+	}
+
+	private static Answer unavailable(Throwable error, List<Document> documents) {
+		return new Answer(Status.MODEL_UNAVAILABLE, null, sources(documents, Set.of()), List.of(String.valueOf(error.getMessage())));
+	}
+
+	private static Answer checked(String text, List<Document> documents) {
 		if (text.equals(AnswerPrompt.NOT_FOUND_MARKER)) {
 			return new Answer(Status.NOT_FOUND, NOT_FOUND_TEXT, sources(documents, Set.of()), List.of());
 		}
@@ -87,10 +144,13 @@ public class AnswerService {
 			Map<String, Object> m = d.getMetadata();
 			sources.add(new Source(id, d.getText(), (String) m.get("collection"), (String) m.get("source"),
 					(String) m.get("title"), (String) m.get("section"), (String) m.get("url"),
-					(m.get("page") instanceof Number page) ? page.intValue() : null, d.getScore(), cited.contains(id),
-					foundBy(m)));
+					number(m.get("page")), number(m.get(HybridRetriever.PAGE_END)), d.getScore(), cited.contains(id), foundBy(m)));
 		}
 		return sources;
+	}
+
+	private static Integer number(Object value) {
+		return (value instanceof Number number) ? number.intValue() : null;
 	}
 
 	@SuppressWarnings("unchecked")

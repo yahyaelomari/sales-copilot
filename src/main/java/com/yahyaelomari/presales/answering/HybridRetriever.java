@@ -44,6 +44,9 @@ public class HybridRetriever implements DocumentRetriever {
 	/** Document metadata key: which lists found this chunk. */
 	public static final String FOUND_BY = "found_by";
 
+	/** Document metadata key: the last page, when neighbours from the next page were added. */
+	public static final String PAGE_END = "page_end";
+
 	public enum Mode {
 
 		HYBRID, VECTOR_ONLY
@@ -205,7 +208,76 @@ public class HybridRetriever implements DocumentRetriever {
 				}
 			}
 		}
-		return kept;
+		return withNeighbours(kept);
+	}
+
+	/**
+	 * Small to big: small chunks are found precisely, then each one gets the chunks around it
+	 * in the same section, so the model reads the whole thought and not a cut-off piece.
+	 */
+	private List<Document> withNeighbours(List<Document> found) {
+		Set<String> used = new HashSet<>();
+		found.forEach(d -> used.add(d.getId()));
+		Set<String> absorbed = new HashSet<>();
+		List<Document> expanded = new ArrayList<>();
+		for (Document document : found) {
+			if (absorbed.contains(document.getId())) {
+				continue;
+			}
+			Object key = document.getMetadata().get("source_key");
+			if (!(key instanceof String sourceKey) || !(document.getMetadata().get("chunk_index") instanceof Number index)) {
+				expanded.add(document);
+				continue;
+			}
+			String before = "";
+			String after = "";
+			Number firstPage = (Number) document.getMetadata().get("page");
+			Number lastPage = firstPage;
+			for (Map<String, Object> row : this.jdbc.queryForList(
+					"SELECT id::text id, content, metadata->>'section' section, (metadata->>'chunk_index')::int idx, "
+							+ "(metadata->>'page')::int page FROM vector_store WHERE metadata->>'source_key' = ? "
+							+ "AND (metadata->>'chunk_index')::int IN (?, ?)",
+					sourceKey, index.intValue() - 1, index.intValue() + 1)) {
+				if (!java.util.Objects.equals(row.get("section"), document.getMetadata().get("section"))) {
+					continue;
+				}
+				String id = (String) row.get("id");
+				if (used.contains(id)) {
+					absorbed.add(id);
+				}
+				String body = bodyOf((String) row.get("content"));
+				boolean isBefore = ((Number) row.get("idx")).intValue() < index.intValue();
+				Number page = (Number) row.get("page");
+				if (isBefore) {
+					before = body + "\n\n";
+					firstPage = (page != null) ? page : firstPage;
+				}
+				else {
+					after = "\n\n" + body;
+					lastPage = (page != null) ? page : lastPage;
+				}
+			}
+			String text = document.getText();
+			int headerEnd = text.indexOf('\n');
+			String header = (headerEnd >= 0) ? text.substring(0, headerEnd + 1) : "";
+			Map<String, Object> metadata = new HashMap<>(document.getMetadata());
+			if (firstPage != null) {
+				metadata.put("page", firstPage.intValue());
+				metadata.put(PAGE_END, lastPage.intValue());
+			}
+			expanded.add(Document.builder()
+				.id(document.getId())
+				.text(header + before + bodyOf(text) + after)
+				.metadata(metadata)
+				.score(document.getScore())
+				.build());
+		}
+		return expanded;
+	}
+
+	private static String bodyOf(String chunk) {
+		int headerEnd = chunk.indexOf('\n');
+		return (headerEnd >= 0) ? chunk.substring(headerEnd + 1) : chunk;
 	}
 
 	private Document toDocument(ResultSet rs, Map<String, List<String>> foundBy) throws SQLException {

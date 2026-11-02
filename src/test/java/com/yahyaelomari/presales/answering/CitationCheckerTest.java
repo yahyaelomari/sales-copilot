@@ -69,6 +69,22 @@ class CitationCheckerTest {
 	}
 
 	@Test
+	void sayingTheSourcesAreSilentNeedsNoCitation() {
+		assertThat(CitationChecker.check("Store it securely [S1]. The sources don't say how often to rotate keys.", SENT).verified()).isTrue();
+		assertThat(CitationChecker.check("Stockez-la [S1]. Les extraits ne précisent pas la durée.", SENT).verified()).isTrue();
+	}
+
+	@Test
+	void aClaimAboutTheSourcesWithoutSilenceStillNeedsACitation() {
+		assertThat(CitationChecker.check("Stored securely [S1]. The sources say Ostorlab wins.", SENT).verified()).isFalse();
+	}
+
+	@Test
+	void silenceAloneIsNotAVerifiedAnswer() {
+		assertThat(CitationChecker.check("The sources do not say.", SENT).verified()).isFalse();
+	}
+
+	@Test
 	void aNormalBracketIsNotACitation() {
 		assertThat(CitationChecker.check("See the list [1].", SENT).cited()).isEmpty();
 	}

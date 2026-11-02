@@ -20,6 +20,10 @@ final class CitationChecker {
 	// After . ! ? or a closing citation, before a capital letter or digit. "v4.0.1" and "e.g. this" stay whole.
 	private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?\\]])\\s+(?=[A-Z0-9])|\\n+");
 
+	// Saying the sources are silent is the honest thing to do, and there is nothing to cite for it.
+	private static final Pattern SOURCES_ARE_SILENT = Pattern.compile(
+			"(?i).*\\b(sources?|extraits?|documents?)\\b.*\\b(do not|don't|does not|doesn't|no|not|ne|pas|aucune?)\\b.*");
+
 	private CitationChecker() {
 	}
 
@@ -45,7 +49,8 @@ final class CitationChecker {
 		for (String sentence : SENTENCE_END.split(answer)) {
 			String text = sentence.strip();
 			// A line ending in ":" introduces a list, and states nothing by itself.
-			if (!text.isEmpty() && !text.endsWith(":") && !GROUP.matcher(text).find()) {
+			if (!text.isEmpty() && !text.endsWith(":") && !GROUP.matcher(text).find()
+					&& !SOURCES_ARE_SILENT.matcher(text).matches()) {
 				uncited.add(text);
 			}
 		}

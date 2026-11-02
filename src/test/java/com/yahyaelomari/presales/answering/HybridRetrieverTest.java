@@ -102,6 +102,46 @@ class HybridRetrieverTest {
 		assertThat(sources(ask("What is the capital of the picnic republic of Atlantis?"))).doesNotContain("storage-1");
 	}
 
+	@Autowired
+	com.yahyaelomari.presales.ingest.ChunkStore store;
+
+	private com.yahyaelomari.presales.ingest.ChunkStore.Chunk chunk(String text, String section, int page) {
+		return new com.yahyaelomari.presales.ingest.ChunkStore.Chunk(text,
+				Map.of("collection", "compliance", "source", "article", "section", section, "page", page));
+	}
+
+	@Test
+	void aChunkArrivesWithItsNeighboursFromTheSameSection() {
+		this.store.replace("law", List.of(chunk("Law | Article 7\nThe first part defines who the controller is.", "Article 7", 10),
+				chunk("Law | Article 7\nThe zebra herd migrates north during the dry season.", "Article 7", 10),
+				chunk("Law | Article 7\nThe last part sets the penalty, on the next page.", "Article 7", 11),
+				chunk("Law | Article 8\nA different article about something else entirely.", "Article 8", 11)));
+
+		Document found = ask("zebra herd migrates north during the dry season").stream()
+			.filter(d -> "article".equals(d.getMetadata().get("source")))
+			.findFirst()
+			.orElseThrow();
+
+		assertThat(found.getText()).startsWith("Law | Article 7\n")
+			.contains("defines who the controller", "zebra herd", "sets the penalty")
+			.doesNotContain("different article")
+			.containsOnlyOnce("Law | Article 7");
+		assertThat(found.getMetadata()).containsEntry("page", 10).containsEntry(HybridRetriever.PAGE_END, 11);
+	}
+
+	@Test
+	void twoNeighbouringHitsAreNotSentTwice() {
+		this.store.replace("law", List.of(chunk("Law | Article 7\nThe zebra herd migrates north in spring.", "Article 7", 10),
+				chunk("Law | Article 7\nThe zebra herd migrates south in autumn.", "Article 7", 10)));
+
+		List<Document> found = ask("zebra herd migrates").stream()
+			.filter(d -> "article".equals(d.getMetadata().get("source")))
+			.toList();
+
+		assertThat(found).hasSize(1);
+		assertThat(found.getFirst().getText()).contains("north", "south");
+	}
+
 	@Test
 	void anIdThatIsNotInTheCorpusFindsNothingExtra() {
 		List<Document> results = ask("CWE-99999 wooden furniture restoration");
