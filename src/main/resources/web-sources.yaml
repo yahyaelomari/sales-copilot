@@ -1,0 +1,94 @@
+# Public pages only. Robots rules are honoured when fetching, and every page is credited by URL.
+sources:
+  - id: ostorlab-docs
+    name: Ostorlab documentation
+    collection: product
+    sitemap: https://docs.ostorlab.co/sitemap.xml
+    exclude: 'docs\.ostorlab\.co/(zh|ja|fr|es|includes)/'
+  - id: ostorlab-site
+    name: Ostorlab website
+    collection: product
+    sitemap: https://ostorlab.co/__sitemap__/en-US.xml
+    exclude: 'ostorlab\.co/(contact|demo)'
+  - id: ostorlab-blog
+    name: Ostorlab blog
+    collection: product
+    sitemap: https://blog.ostorlab.co/sitemap.xml
+  - id: ostorlab-oxo
+    name: Ostorlab OXO open-source scanner
+    collection: product
+    urls:
+      - https://raw.githubusercontent.com/Ostorlab/oxo/main/README.md
+  - id: nowsecure
+    name: NowSecure website
+    collection: competitors
+    urls:
+      - https://www.nowsecure.com/products/
+      - https://www.nowsecure.com/products/nowsecure-mobile-app-penetration-testing-services/
+      - https://www.nowsecure.com/products/nowsecure-workstation/
+      - https://www.nowsecure.com/products/technology-integrations/
+      - https://www.nowsecure.com/solutions/by-need/mobile-app-security-testing/
+      - https://www.nowsecure.com/solutions/by-need/dynamic-mobile-sbom/
+      - https://www.nowsecure.com/solutions/by-need/mobile-app-privacy-testing/
+      - https://www.nowsecure.com/mobile-appsec-roi-calculator/
+  - id: appknox
+    name: Appknox website
+    collection: competitors
+    urls:
+      - https://www.appknox.com/pricing
+      - https://www.appknox.com/faqs/pricing
+      - https://www.appknox.com/all-features/software-bill-of-materials-sbom
+      - https://www.appknox.com/ai-native-mobile-application-security
+      - https://www.appknox.com/appknox-vs-competitors/appknox-vs-nowsecure
+      - https://www.appknox.com/appknox-vs-competitors/appknox-vs-data-theorem
+      - https://www.appknox.com/appknox-vs-competitors/appknox-vs-checkmarx
+      - https://www.appknox.com/appknox-vs-competitors/appknox-vs-veracode
+  - id: oversecured
+    name: Oversecured website
+    collection: competitors
+    urls:
+      - https://oversecured.com/
+      - https://oversecured.com/sast
+      - https://oversecured.com/dast
+      - https://oversecured.com/pricing
+  - id: immuniweb
+    name: ImmuniWeb website
+    collection: competitors
+    urls:
+      - https://www.immuniweb.com/
+      - https://www.immuniweb.com/products/
+      - https://www.immuniweb.com/mobile/
+  - id: datatheorem
+    name: Data Theorem website
+    collection: competitors
+    urls:
+      - https://www.datatheorem.com/
+      - https://www.datatheorem.com/products/mobile-secure/
+  - id: mobsf
+    name: MobSF open-source project
+    collection: competitors
+    urls:
+      - https://raw.githubusercontent.com/MobSF/Mobile-Security-Framework-MobSF/master/README.md
+      - https://mobsf.github.io/docs/
+  - id: checkmarx
+    name: Checkmarx website
+    collection: competitors
+    urls:
+      - https://checkmarx.com/
+      - https://checkmarx.com/product/application-security-platform/
+      - https://checkmarx.com/checkmarx-dast/
+      - https://checkmarx.com/product/api-security/
+  - id: veracode
+    name: Veracode website
+    collection: competitors
+    urls:
+      - https://www.veracode.com/platform/
+      - https://www.veracode.com/products/dynamic-analysis-dast/
+      - https://www.veracode.com/products/binary-static-analysis-sast/
+      - https://www.veracode.com/products/penetration-testing/
+  - id: snyk
+    name: Snyk website
+    collection: competitors
+    urls:
+      - https://snyk.io/product/
+      - https://snyk.io/product/snyk-code/

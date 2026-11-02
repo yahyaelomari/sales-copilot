@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Loads a set of sources into the knowledge base, then exits. Safe to run again.
-# Usage: scripts/ingest.sh owasp
+# Usage: scripts/ingest.sh owasp | fetch-web | web
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/db.sh up
