@@ -1,0 +1,5 @@
+{"type": "system", "subtype": "init", "tools": [], "mcp_servers": [], "model": "claude-haiku-5-5", "session_id": "recorded"}
+{"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "PO"}}}
+{"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "NG"}}}
+{"type": "assistant", "message": {"model": "claude-haiku-5-5", "role": "assistant", "content": [{"type": "text", "text": "PONG"}]}}
+{"type": "result", "subtype": "success", "is_error": false, "result": "PONG", "usage": {"input_tokens": 2, "output_tokens": 5}, "modelUsage": {"claude-haiku-5-5": {}}, "session_id": "recorded"}
