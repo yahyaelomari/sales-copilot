@@ -1,0 +1,98 @@
+package com.yahyaelomari.presales.answering;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.rag.Query;
+import org.springframework.ai.rag.retrieval.search.DocumentRetriever;
+import org.springframework.stereotype.Service;
+
+import com.yahyaelomari.presales.claude.ClaudeCliException;
+
+/** The whole RAG loop: retrieve, build the prompt, call the model, check the citations. */
+@Service
+public class AnswerService {
+
+	static final String NOT_FOUND_TEXT = "Not found in the sources.";
+
+	public enum Status {
+
+		/** Every sentence cites a passage that was really sent. */
+		VERIFIED,
+		/** The model wrote an answer, but a citation is unknown or missing. Do not trust it. */
+		UNVERIFIED,
+		/** Nothing relevant was retrieved, or the model said the sources do not answer. */
+		NOT_FOUND,
+		/** The model could not be reached. The retrieved sources are still returned. */
+		MODEL_UNAVAILABLE
+
+	}
+
+	public record Source(String id, String text, String collection, String source, double score, boolean cited) {
+	}
+
+	public record Answer(Status status, String answer, List<Source> sources, List<String> problems) {
+	}
+
+	private final DocumentRetriever retriever;
+
+	private final ChatModel chatModel;
+
+	public AnswerService(DocumentRetriever retriever, ChatModel chatModel) {
+		this.retriever = retriever;
+		this.chatModel = chatModel;
+	}
+
+	public Answer answer(String question) {
+		List<Document> documents = this.retriever.retrieve(new Query(question));
+		if (documents.isEmpty()) {
+			// Nothing to ground an answer on, so the model is not even called.
+			return new Answer(Status.NOT_FOUND, NOT_FOUND_TEXT, List.of(), List.of());
+		}
+
+		String text;
+		try {
+			Generation result = this.chatModel.call(AnswerPrompt.build(question, documents)).getResult();
+			text = result.getOutput().getText().strip();
+		}
+		catch (ClaudeCliException ex) {
+			return new Answer(Status.MODEL_UNAVAILABLE, null, sources(documents, Set.of()), List.of(ex.getMessage()));
+		}
+
+		if (text.equals(AnswerPrompt.NOT_FOUND_MARKER)) {
+			return new Answer(Status.NOT_FOUND, NOT_FOUND_TEXT, sources(documents, Set.of()), List.of());
+		}
+
+		Set<String> sentIds = new LinkedHashSet<>();
+		for (int i = 0; i < documents.size(); i++) {
+			sentIds.add(AnswerPrompt.citationId(i));
+		}
+		CitationChecker.Result check = CitationChecker.check(text, sentIds);
+		return new Answer(check.verified() ? Status.VERIFIED : Status.UNVERIFIED, text,
+				sources(documents, check.cited()), problems(check));
+	}
+
+	private static List<Source> sources(List<Document> documents, Set<String> cited) {
+		List<Source> sources = new ArrayList<>();
+		for (int i = 0; i < documents.size(); i++) {
+			Document d = documents.get(i);
+			String id = AnswerPrompt.citationId(i);
+			sources.add(new Source(id, d.getText(), (String) d.getMetadata().get("collection"),
+					(String) d.getMetadata().get("source"), d.getScore(), cited.contains(id)));
+		}
+		return sources;
+	}
+
+	private static List<String> problems(CitationChecker.Result check) {
+		List<String> problems = new ArrayList<>();
+		check.unknown().forEach(id -> problems.add("Cites a source that was never sent: " + id));
+		check.uncitedSentences().forEach(sentence -> problems.add("No citation: " + sentence));
+		return problems;
+	}
+
+}
