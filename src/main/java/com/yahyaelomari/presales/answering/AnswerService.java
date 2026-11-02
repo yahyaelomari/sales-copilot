@@ -3,6 +3,7 @@ package com.yahyaelomari.presales.answering;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.ai.chat.model.ChatModel;
@@ -33,7 +34,8 @@ public class AnswerService {
 
 	}
 
-	public record Source(String id, String text, String collection, String source, double score, boolean cited) {
+	public record Source(String id, String text, String collection, String source, String title, String section,
+			String url, Integer page, double score, boolean cited) {
 	}
 
 	public record Answer(Status status, String answer, List<Source> sources, List<String> problems) {
@@ -82,8 +84,10 @@ public class AnswerService {
 		for (int i = 0; i < documents.size(); i++) {
 			Document d = documents.get(i);
 			String id = AnswerPrompt.citationId(i);
-			sources.add(new Source(id, d.getText(), (String) d.getMetadata().get("collection"),
-					(String) d.getMetadata().get("source"), d.getScore(), cited.contains(id)));
+			Map<String, Object> m = d.getMetadata();
+			sources.add(new Source(id, d.getText(), (String) m.get("collection"), (String) m.get("source"),
+					(String) m.get("title"), (String) m.get("section"), (String) m.get("url"),
+					(m.get("page") instanceof Number page) ? page.intValue() : null, d.getScore(), cited.contains(id)));
 		}
 		return sources;
 	}
