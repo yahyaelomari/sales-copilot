@@ -35,7 +35,7 @@ public class AnswerService {
 	}
 
 	public record Source(String id, String text, String collection, String source, String title, String section,
-			String url, Integer page, double score, boolean cited) {
+			String url, Integer page, double score, boolean cited, List<String> foundBy) {
 	}
 
 	public record Answer(Status status, String answer, List<Source> sources, List<String> problems) {
@@ -87,9 +87,15 @@ public class AnswerService {
 			Map<String, Object> m = d.getMetadata();
 			sources.add(new Source(id, d.getText(), (String) m.get("collection"), (String) m.get("source"),
 					(String) m.get("title"), (String) m.get("section"), (String) m.get("url"),
-					(m.get("page") instanceof Number page) ? page.intValue() : null, d.getScore(), cited.contains(id)));
+					(m.get("page") instanceof Number page) ? page.intValue() : null, d.getScore(), cited.contains(id),
+					foundBy(m)));
 		}
 		return sources;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<String> foundBy(Map<String, Object> metadata) {
+		return (metadata.get(HybridRetriever.FOUND_BY) instanceof List<?> lists) ? (List<String>) lists : List.of();
 	}
 
 	private static List<String> problems(CitationChecker.Result check) {
