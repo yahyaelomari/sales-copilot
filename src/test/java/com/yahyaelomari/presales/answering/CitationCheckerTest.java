@@ -85,6 +85,12 @@ class CitationCheckerTest {
 	}
 
 	@Test
+	void aSectionTitleNeedsNoCitationButAShoutedClaimDoes() {
+		assertThat(CitationChecker.check("PAIN\nWhat hurts today? [S1]\nCOMPETITION AND CURRENT TOOLS\nWhat do you use now? [S2]", SENT).verified()).isTrue();
+		assertThat(CitationChecker.check("Stored securely [S1].\nOSTORLAB IS THE BEST SCANNER IN THE WHOLE WORLD BY FAR.", SENT).verified()).isFalse();
+	}
+
+	@Test
 	void aNormalBracketIsNotACitation() {
 		assertThat(CitationChecker.check("See the list [1].", SENT).cited()).isEmpty();
 	}

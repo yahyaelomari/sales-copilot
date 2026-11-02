@@ -30,7 +30,7 @@ final class AnswerPrompt {
 			""";
 
 	// A document or a question must not be able to close its tag and pose as a rule.
-	private static final Pattern TAGS = Pattern.compile("(?i)<(/?)\\s*(source|question|finding)");
+	private static final Pattern TAGS = Pattern.compile("(?i)<(/?)\\s*(source|question|finding|request)");
 
 	private AnswerPrompt() {
 	}

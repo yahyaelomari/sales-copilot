@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 import com.yahyaelomari.presales.mapping.MappingValidator;
 
-/** Runs one job from the command line, then the app exits: scripts/ingest.sh owasp | fetch-web | web | pdf | cwe | check-mapping */
+/** Runs one job from the command line, then the app exits: scripts/ingest.sh owasp | fetch-web | web | pdf | cwe | check-mapping | notes */
 @Component
 @ConditionalOnProperty("ingest")
 class IngestRunner implements ApplicationRunner {
@@ -33,8 +33,11 @@ class IngestRunner implements ApplicationRunner {
 
 	private final MappingValidator mapping;
 
+	private final NotesIngester notes;
+
 	IngestRunner(OwaspIngester owasp, WebFetcher webFetcher, WebIngester webIngester, PdfIngester pdf, CweIngester cwe,
-			MappingValidator mapping) {
+			MappingValidator mapping, NotesIngester notes) {
+		this.notes = notes;
 		this.pdf = pdf;
 		this.cwe = cwe;
 		this.mapping = mapping;
@@ -52,6 +55,7 @@ class IngestRunner implements ApplicationRunner {
 			case "web" -> log.info("Web: {}", this.webIngester.ingest(WebSources.load(), WEB_ROOT));
 			case "pdf" -> log.info("PDF: {}", this.pdf.ingest(PdfSources.load(Path.of("library/books.yaml"))));
 			case "cwe" -> log.info("CWE: {}", this.cwe.ingest(Path.of("library/sources/cwe")));
+			case "notes" -> log.info("Notes: {} chunks", this.notes.ingest(Path.of("knowledge/customers")));
 			case "check-mapping" -> {
 				List<String> problems = this.mapping.problems();
 				problems.forEach(problem -> log.error("Mapping: {}", problem));

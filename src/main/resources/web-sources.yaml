@@ -116,3 +116,8 @@ sources:
       - https://gdpr-info.eu/art-45-gdpr/
       - https://gdpr-info.eu/art-46-gdpr/
       - https://gdpr-info.eu/art-83-gdpr/
+  - id: breach-news
+    name: NowSecure mobile app breach news
+    collection: customers
+    urls:
+      - https://www.nowsecure.com/mobile-app-breach-news/

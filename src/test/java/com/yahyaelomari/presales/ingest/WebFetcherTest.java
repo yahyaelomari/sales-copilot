@@ -133,7 +133,7 @@ class WebFetcherTest {
 		assertThat(sources).extracting(WebSource::id)
 			.contains("ostorlab-docs", "nowsecure", "appknox", "oversecured", "immuniweb", "datatheorem", "mobsf",
 					"checkmarx", "veracode", "snyk");
-		assertThat(sources).allSatisfy(s -> assertThat(s.collection()).isIn("product", "competitors", "compliance"));
+		assertThat(sources).allSatisfy(s -> assertThat(s.collection()).isIn("product", "competitors", "compliance", "customers"));
 	}
 
 }

@@ -24,6 +24,9 @@ final class CitationChecker {
 	private static final Pattern SOURCES_ARE_SILENT = Pattern.compile(
 			"(?i).*\\b(sources?|extraits?|documents?)\\b.*\\b(do not|don't|does not|doesn't|no|not|ne|pas|aucune?)\\b.*");
 
+	// A section title such as PAIN or COMPETITION AND CURRENT TOOLS states nothing by itself.
+	private static final Pattern SECTION_TITLE = Pattern.compile("[\\p{Lu}\\p{N} &/,-]{3,60}");
+
 	private CitationChecker() {
 	}
 
@@ -50,7 +53,7 @@ final class CitationChecker {
 			String text = sentence.strip();
 			// A line ending in ":" introduces a list, and states nothing by itself.
 			if (!text.isEmpty() && !text.endsWith(":") && !GROUP.matcher(text).find()
-					&& !SOURCES_ARE_SILENT.matcher(text).matches()) {
+					&& !SOURCES_ARE_SILENT.matcher(text).matches() && !SECTION_TITLE.matcher(text).matches()) {
 				uncited.add(text);
 			}
 		}
