@@ -93,6 +93,50 @@ class PdfIngesterTest {
 			.contains("pci-dss", "law-09-08", "law-05-20", "dnssi");
 	}
 
+	@Test
+	void aBrokenFileIsCountedAndTheOthersStillLoad() throws Exception {
+		Path broken = this.dir.resolve("broken.pdf");
+		java.nio.file.Files.writeString(broken, "this is not a pdf");
+		Path good = pdf("good.pdf", List.of("A page with enough words to be kept in the knowledge base for sure."));
+
+		PdfIngester.Report report = this.ingester.ingest(List.of(source(broken, Splitter.PAGES),
+				new PdfSource("good", good, "playbook", "Good", "Good", null, Splitter.PAGES, null, null)));
+
+		assertThat(report.failed()).isEqualTo(1);
+		assertThat(report.sources()).isEqualTo(1);
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM vector_store", Integer.class)).isPositive();
+	}
+
+	@Autowired
+	ChunkStore store;
+
+	@Test
+	void aNulCharacterIsRemovedNotFatal() {
+		this.store.replace("nul", List.of(new ChunkStore.Chunk("Some\u0000 text.", Map.of("collection", "playbook"))));
+
+		assertThat(this.jdbc.queryForObject("SELECT content FROM vector_store", String.class)).isEqualTo("Some text.");
+	}
+
+	@Test
+	void aPrivateCatalogueAddsBooksWithTheirRealTitles() throws Exception {
+		Path catalogue = this.dir.resolve("books.yaml");
+		java.nio.file.Files.writeString(catalogue, """
+				sources:
+				  - id: my-book
+				    file: library/some-site-name-copy.pdf
+				    collection: playbook
+				    source: My Book (Author Name)
+				    title: My Book
+				    splitter: PAGES
+				""");
+
+		PdfSource book = PdfSources.load(catalogue).getLast();
+
+		assertThat(book.source()).isEqualTo("My Book (Author Name)");
+		assertThat(book.collection()).isEqualTo("playbook");
+		assertThat(book.url()).isNull();
+	}
+
 	private PdfSource source(Path file, Splitter splitter) {
 		return new PdfSource("test", file, "compliance", "Test law", "A test law", "https://example.org/law", splitter, "fr", null);
 	}

@@ -39,7 +39,7 @@ public class PdfIngester {
 
 	private static final int MIN_CHARS_PER_PAGE = 100;
 
-	public record Report(int sources, int missing, int unchanged, int chunks) {
+	public record Report(int sources, int missing, int failed, int unchanged, int chunks) {
 	}
 
 	private final Chunker chunker;
@@ -52,23 +52,30 @@ public class PdfIngester {
 	}
 
 	Report ingest(List<PdfSource> sources) throws IOException {
-		int done = 0, missing = 0, unchanged = 0, chunks = 0;
+		int done = 0, missing = 0, failed = 0, unchanged = 0, chunks = 0;
 		for (PdfSource source : sources) {
 			if (!Files.exists(source.file())) {
 				log.warn("Missing {}, skipped", source.file());
 				missing++;
 				continue;
 			}
-			List<ChunkStore.Chunk> sourceChunks = chunksOf(source);
-			done++;
-			chunks += sourceChunks.size();
-			ChunkStore.Outcome outcome = this.store.replace("pdf/" + source.id(), sourceChunks);
-			if (outcome == ChunkStore.Outcome.UNCHANGED) {
-				unchanged++;
+			try {
+				List<ChunkStore.Chunk> sourceChunks = chunksOf(source);
+				ChunkStore.Outcome outcome = this.store.replace("pdf/" + source.id(), sourceChunks);
+				done++;
+				chunks += sourceChunks.size();
+				if (outcome == ChunkStore.Outcome.UNCHANGED) {
+					unchanged++;
+				}
+				log.info("{}: {} chunks, {}", source.id(), sourceChunks.size(), outcome);
 			}
-			log.info("{}: {} chunks, {}", source.id(), sourceChunks.size(), outcome);
+			catch (IOException | RuntimeException ex) {
+				// One bad file must not stop the others. Its old chunks stay until a run succeeds.
+				failed++;
+				log.error("{} failed: {}", source.id(), ex.toString());
+			}
 		}
-		return new Report(done, missing, unchanged, chunks);
+		return new Report(done, missing, failed, unchanged, chunks);
 	}
 
 	private List<ChunkStore.Chunk> chunksOf(PdfSource source) throws IOException {

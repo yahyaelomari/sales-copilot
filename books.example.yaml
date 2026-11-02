@@ -1,0 +1,10 @@
+# Copy to library/books.yaml (gitignored) to add private books to the knowledge base.
+# Books stay local: never commit them, and quote them only briefly.
+sources:
+  - id: my-book
+    file: library/my-book.pdf
+    collection: playbook
+    source: My Book (Author Name)
+    title: My Book
+    splitter: PAGES
+    licence: Private copy, brief quotes with citation only

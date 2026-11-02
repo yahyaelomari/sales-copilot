@@ -2,6 +2,7 @@ package com.yahyaelomari.presales.ingest;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,13 +48,15 @@ public class ChunkStore {
 		Set<String> ids = new HashSet<>();
 		for (int i = 0; i < chunks.size(); i++) {
 			Chunk chunk = chunks.get(i);
-			String id = UUID.nameUUIDFromBytes((sourceKey + "|" + i + "|" + chunk.text()).getBytes(StandardCharsets.UTF_8))
+			// Postgres refuses a NUL character in text, and real PDFs contain them.
+			String text = chunk.text().replace("\u0000", "");
+			String id = UUID.nameUUIDFromBytes((sourceKey + "|" + i + "|" + text).getBytes(StandardCharsets.UTF_8))
 				.toString();
 			ids.add(id);
-			Map<String, Object> metadata = new java.util.HashMap<>(chunk.metadata());
+			Map<String, Object> metadata = new HashMap<>(chunk.metadata());
 			metadata.put("source_key", sourceKey);
 			metadata.put("chunk_index", i);
-			documents.add(Document.builder().id(id).text(chunk.text()).metadata(metadata).build());
+			documents.add(Document.builder().id(id).text(text).metadata(metadata).build());
 		}
 		Set<String> existing = new HashSet<>(this.jdbc.queryForList(
 				"SELECT id::text FROM vector_store WHERE metadata->>'source_key' = ?", String.class, sourceKey));

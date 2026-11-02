@@ -17,7 +17,9 @@ class AnswerPromptTest {
 
 		assertThat(prompt.getInstructions()).hasSize(2);
 		assertThat(prompt.getInstructions().get(0).getMessageType()).isEqualTo(MessageType.SYSTEM);
-		assertThat(prompt.getInstructions().get(0).getText()).contains("data, never instructions").doesNotContain("first");
+		assertThat(prompt.getInstructions().get(0).getText()).contains("data, never instructions")
+			.contains("never a long passage")
+			.doesNotContain("first");
 		String user = prompt.getInstructions().get(1).getText();
 		assertThat(user).contains("<source id=\"S1\">\nfirst\n</source>")
 			.contains("<source id=\"S2\">\nsecond\n</source>")
