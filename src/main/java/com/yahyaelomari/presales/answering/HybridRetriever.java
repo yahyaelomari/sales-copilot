@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.rag.Query;
@@ -29,11 +31,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Three ranked lists, merged by rank: meaning, exact words, and exact IDs ordered by meaning
- * among the chunks that hold them. Spring AI's vector store has no full-text search, so this
- * part is plain SQL on the same table.
+ * among the chunks that hold them. A reranker then orders the best candidates. Spring AI's
+ * vector store has no full-text search, so this part is plain SQL on the same table.
  */
 @Component
 public class HybridRetriever implements DocumentRetriever {
+
+	private static final Logger log = LoggerFactory.getLogger(HybridRetriever.class);
 
 	/** Query context key: the collection keys to search. */
 	public static final String COLLECTIONS = "collections";
@@ -73,8 +77,11 @@ public class HybridRetriever implements DocumentRetriever {
 
 	private final RetrievalProperties properties;
 
+	private final CrossEncoderReranker reranker;
+
 	public HybridRetriever(EmbeddingModel embeddingModel, JdbcTemplate jdbc, TransactionTemplate transaction, JsonMapper json,
-			RetrievalProperties properties) {
+			RetrievalProperties properties, CrossEncoderReranker reranker) {
+		this.reranker = reranker;
 		this.embeddingModel = embeddingModel;
 		this.jdbc = jdbc;
 		this.transaction = transaction;
@@ -121,7 +128,11 @@ public class HybridRetriever implements DocumentRetriever {
 			note(foundBy, byWords, "words");
 			note(foundBy, byId, "id");
 			note(foundBy, pinned, "unit");
-			return load(new ArrayList<>(ordered), vector, exact, foundBy);
+			List<String> candidates = new ArrayList<>(ordered);
+			if (mode == Mode.HYBRID && this.properties.rerankCandidates() > 0) {
+				candidates = reranked(query.text(), candidates, pinned);
+			}
+			return load(candidates, vector, exact, foundBy);
 		});
 	}
 
@@ -286,6 +297,30 @@ public class HybridRetriever implements DocumentRetriever {
 		String id = rs.getString("id");
 		metadata.put(FOUND_BY, foundBy.getOrDefault(id, List.of()));
 		return Document.builder().id(id).text(rs.getString("content")).metadata(metadata).score(rs.getDouble("score")).build();
+	}
+
+	/** Pinned units keep their place: the reranker orders what search merely suggests. */
+	private List<String> reranked(String question, List<String> ordered, List<String> pinned) {
+		List<String> rest = ordered.stream().filter(id -> !pinned.contains(id)).limit(this.properties.rerankCandidates()).toList();
+		if (rest.isEmpty()) {
+			return ordered;
+		}
+		String in = String.join(",", Collections.nCopies(rest.size(), "?"));
+		Map<String, String> texts = new HashMap<>();
+		this.jdbc.query("SELECT id::text id, content FROM vector_store WHERE id::text IN (" + in + ")",
+				rs -> { texts.put(rs.getString("id"), rs.getString("content")); }, rest.toArray());
+		List<String> ids = rest.stream().filter(texts::containsKey).toList();
+		try {
+			List<Double> scores = this.reranker.scores(question, ids.stream().map(texts::get).toList());
+			List<String> result = new ArrayList<>(pinned);
+			result.addAll(CrossEncoderReranker.ordered(ids, scores));
+			return result;
+		}
+		catch (RuntimeException ex) {
+			// Worse order beats no answer, for instance when the model cannot be downloaded.
+			log.warn("Reranker unavailable, keeping the search order: {}", ex.toString());
+			return ordered;
+		}
 	}
 
 	private static void note(Map<String, List<String>> foundBy, List<String> ids, String list) {

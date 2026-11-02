@@ -1,0 +1,30 @@
+# The test set. Expected sources were looked up in the documents first, not taken from search results.
+# kind: id (exact identifier), meaning (reworded, few shared words), product, competitor, compliance, french, playbook, trap.
+# A case passes retrieval when any returned chunk matches ALL fields of ANY entry in "expect".
+# Traps have no answer in the corpus: the only right result is "not found".
+questions:
+  - {id: id-masvs, kind: id, q: "MASVS-STORAGE-1", expect: [{item_id: MASVS-STORAGE-1}]}
+  - {id: id-cwe, kind: id, q: "What does CWE-312 describe?", expect: [{contains: CWE-312}]}
+  - {id: id-mastg, kind: id, q: "MASTG-TEST-0200", expect: [{item_id: MASTG-TEST-0200}]}
+  - {id: id-pci, kind: id, q: "What does PCI DSS requirement 8.3.6 say about password length?", expect: [{source: PCI DSS v4.0.1, section: Requirement 8.3.6}]}
+  - {id: id-article, kind: id, q: "Que dit l'article 23 de la loi 09-08 ?", expect: [{source: Moroccan law 09-08, section: Article 23}]}
+  - {id: meaning-cleartext, kind: meaning, q: "How can I check that an Android app is not sending traffic without encryption?", expect: [{item_id: MASTG-TEST-0235}, {item_id: MASTG-TEST-0236}]}
+  - {id: meaning-bola, kind: meaning, q: "What happens when an API lets one user read another user's records by changing a number in the request?", expect: [{item_id: 0xa1-broken-object-level-authorization}]}
+  - {id: meaning-logs, kind: meaning, q: "How do I find out whether an app leaks private customer details into its diagnostic output?", expect: [{item_id: MASTG-TEST-0296}, {item_id: MASTG-KNOW-0049}, {item_id: MASTG-KNOW-0101}, {item_id: MASVS-STORAGE-2}]}
+  - {id: product-jenkins, kind: product, q: "Does Ostorlab integrate with Jenkins?", collections: [product], expect: [{url: docs.ostorlab.co/integrations/jenkins}]}
+  - {id: product-onprem, kind: product, q: "How is Ostorlab's on-premises scanner deployed?", collections: [product], expect: [{url: onprem_scanner}, {url: on-premises-scanning}, {url: on-premise-vulnerability-scanner}]}
+  - {id: product-compliance, kind: product, q: "Which compliance frameworks does Ostorlab cover in its documentation?", collections: [product], expect: [{url: docs.ostorlab.co/compliance/}]}
+  - {id: product-kb, kind: product, q: "What is an account takeover vulnerability and how does Ostorlab rate its risk?", collections: [product], expect: [{url: kb/ACCOUNT_TAKEOVER}]}
+  - {id: competitor-nowsecure, kind: competitor, q: "What does NowSecure offer for penetration testing?", collections: [competitors], expect: [{url: nowsecure-mobile-app-penetration-testing-services}]}
+  - {id: competitor-appknox, kind: competitor, q: "How does Appknox compare itself with NowSecure?", collections: [competitors], expect: [{url: appknox-vs-nowsecure}]}
+  - {id: compliance-gdpr, kind: compliance, q: "How fast must a personal data breach be reported to the authority under GDPR?", expect: [{url: art-33-gdpr}]}
+  - {id: french-0520, kind: french, q: "Quelles obligations la loi 05-20 impose-t-elle aux infrastructures d'importance vitale quand elles externalisent leur cybersécurité ?", expect: [{source: Moroccan law 05-20, section: Article 25}]}
+  - {id: french-security, kind: french, q: "Que doit faire le responsable du traitement pour protéger les données personnelles contre la perte et l'accès non autorisé ?", expect: [{source: Moroccan law 09-08, section: Article 23}]}
+  - {id: crosslang-security, kind: french, q: "What must a data controller do to protect personal data against loss under Moroccan law?", expect: [{source: Moroccan law 09-08, section: Article 23}]}
+  - {id: playbook-poc, kind: playbook, q: "How should a sales engineer run a proof of concept so it does not drag on?", collections: [playbook], expect: [{source_prefix: Mastering Technical Sales, min_page: 176, max_page: 196}]}
+  - {id: playbook-meddicc, kind: playbook, q: "Who is the economic buyer in MEDDICC?", collections: [playbook], expect: [{source_prefix: MEDDICC, section: ECONOMIC BUYER}]}
+  - {id: playbook-money, kind: playbook, q: "How can I express cybersecurity risk in money for an executive?", collections: [playbook], expect: [{source_prefix: How to Measure Anything}]}
+  - {id: trap-price, kind: trap, q: "What is the price of the Ostorlab enterprise plan in Moroccan dirhams?"}
+  - {id: trap-france, kind: trap, q: "What is the capital of France?"}
+  - {id: trap-cfo, kind: trap, q: "What is the name of Ostorlab's chief financial officer?"}
+  - {id: trap-premise, kind: trap, q: "How much did the Moroccan central bank fine Ostorlab in 2025?"}

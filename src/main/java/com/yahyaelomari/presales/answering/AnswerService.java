@@ -38,7 +38,7 @@ public class AnswerService {
 	}
 
 	public record Source(String id, String text, String collection, String source, String title, String section,
-			String url, Integer page, Integer pageEnd, double score, boolean cited, List<String> foundBy) {
+			String itemId, String url, Integer page, Integer pageEnd, double score, boolean cited, List<String> foundBy) {
 	}
 
 	public record Answer(Status status, String answer, List<Source> sources, List<String> problems) {
@@ -143,7 +143,7 @@ public class AnswerService {
 			String id = AnswerPrompt.citationId(i);
 			Map<String, Object> m = d.getMetadata();
 			sources.add(new Source(id, d.getText(), (String) m.get("collection"), (String) m.get("source"),
-					(String) m.get("title"), (String) m.get("section"), (String) m.get("url"),
+					(String) m.get("title"), (String) m.get("section"), (String) m.get("item_id"), (String) m.get("url"),
 					number(m.get("page")), number(m.get(HybridRetriever.PAGE_END)), d.getScore(), cited.contains(id), foundBy(m)));
 		}
 		return sources;

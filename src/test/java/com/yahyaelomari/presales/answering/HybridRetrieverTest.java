@@ -195,6 +195,32 @@ class HybridRetrieverTest {
 		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM vector_store", Integer.class)).isPositive();
 	}
 
+	@Autowired
+	CrossEncoderReranker realReranker;
+
+	@Test
+	void aBrokenRerankerLeavesTheSearchOrderInPlace() throws Exception {
+		CrossEncoderReranker broken = new CrossEncoderReranker(new RetrievalProperties(6, 0.3, 20, "x")) {
+			@Override
+			public List<Double> scores(String question, List<String> passages) {
+				throw new IllegalStateException("no model");
+			}
+		};
+		HybridRetriever withBroken = new HybridRetriever(this.embeddingModel, this.jdbc, this.transaction, this.json,
+				new RetrievalProperties(6, 0.3, 20, "x"), broken);
+
+		assertThat(sources(withBroken.retrieve(new Query("MASVS-STORAGE-1"))).getFirst()).isEqualTo("storage-1");
+	}
+
+	@Autowired
+	org.springframework.ai.embedding.EmbeddingModel embeddingModel;
+
+	@Autowired
+	org.springframework.transaction.support.TransactionTemplate transaction;
+
+	@Autowired
+	tools.jackson.databind.json.JsonMapper json;
+
 	@Test
 	void personalCollectionIsNotSearchedByDefault() {
 		add("My own private story about storing sensitive data on the device.", "me", "private");
