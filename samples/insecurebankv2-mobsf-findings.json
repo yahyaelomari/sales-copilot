@@ -1,0 +1,89 @@
+{
+  "note": "Real output of a static scan of an intentionally vulnerable practice app, run locally. Code analysis returned no findings in this run, so these come from the manifest, certificate, tracker and secret checks.",
+  "app": "InsecureBankv2 (intentionally vulnerable practice app, github.com/dineshshetty/Android-InsecureBankv2)",
+  "scanner": "MobSF v4.6.5",
+  "scanned_on": "2026-11-02",
+  "security_score": 40,
+  "findings": [
+    {
+      "title": "Application vulnerable to Janus Vulnerability",
+      "severity": "High",
+      "section": "certificate"
+    },
+    {
+      "title": "App can be installed on a vulnerable unpatched Android version 4.0.3-4.0.4, [minSdk=15]",
+      "severity": "High",
+      "section": "manifest"
+    },
+    {
+      "title": "Debug Enabled For App [android:debuggable=true]",
+      "severity": "High",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.PostLogin) is vulnerable to StrandHogg 2.0",
+      "severity": "High",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.DoTransfer) is vulnerable to StrandHogg 2.0",
+      "severity": "High",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.ViewStatement) is vulnerable to StrandHogg 2.0",
+      "severity": "High",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.ChangePassword) is vulnerable to StrandHogg 2.0",
+      "severity": "High",
+      "section": "manifest"
+    },
+    {
+      "title": "Application Data can be Backed up [android:allowBackup=true]",
+      "severity": "Medium",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.PostLogin) is not Protected. [android:exported=true]",
+      "severity": "Medium",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.DoTransfer) is not Protected. [android:exported=true]",
+      "severity": "Medium",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.ViewStatement) is not Protected. [android:exported=true]",
+      "severity": "Medium",
+      "section": "manifest"
+    },
+    {
+      "title": "Content Provider (com.android.insecurebankv2.TrackUserContentProvider) is not Protected. [android:exported=true]",
+      "severity": "Medium",
+      "section": "manifest"
+    },
+    {
+      "title": "Broadcast Receiver (com.android.insecurebankv2.MyBroadCastReceiver) is not Protected. [android:exported=true]",
+      "severity": "Medium",
+      "section": "manifest"
+    },
+    {
+      "title": "Activity (com.android.insecurebankv2.ChangePassword) is not Protected. [android:exported=true]",
+      "severity": "Medium",
+      "section": "manifest"
+    },
+    {
+      "title": "Application contains Privacy Trackers",
+      "severity": "Medium",
+      "section": "trackers"
+    },
+    {
+      "title": "This app may contain hardcoded secrets",
+      "severity": "Medium",
+      "section": "secrets"
+    }
+  ]
+}
