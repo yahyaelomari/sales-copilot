@@ -155,7 +155,7 @@ class ClaudeCliChatModelTest {
 	void timeoutKillsTheProcessAndItsChildren() throws Exception {
 		Path script = fake("sleep 60 &\necho $! > " + this.pidFile + "\nwait");
 		ClaudeCliChatModel model = new ClaudeCliChatModel(
-				new ClaudeCliProperties(script.toString(), "sonnet", Duration.ofMillis(500)), JsonMapper.builder().build());
+				new ClaudeCliProperties(script.toString(), "sonnet", Duration.ofMillis(500), Duration.ofSeconds(30)), JsonMapper.builder().build());
 
 		long start = System.nanoTime();
 		assertThatThrownBy(() -> model.call(new Prompt("ping"))).isInstanceOf(ClaudeCliException.class)
@@ -163,6 +163,29 @@ class ClaudeCliChatModelTest {
 
 		assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
 		assertChildDead();
+	}
+
+	@Test
+	void aStalledCallIsStoppedEarlyWithAClearMessage() throws Exception {
+		Path script = fake("echo '{\"type\":\"system\",\"subtype\":\"status\"}'\nsleep 60 &\necho $! > " + this.pidFile + "\nwait");
+		ClaudeCliChatModel model = new ClaudeCliChatModel(
+				new ClaudeCliProperties(script.toString(), "sonnet", Duration.ofSeconds(30), Duration.ofMillis(500)), JsonMapper.builder().build());
+
+		long start = System.nanoTime();
+		assertThatThrownBy(() -> model.call(new Prompt("ping"))).isInstanceOf(ClaudeCliException.class).hasMessageContaining("stalled");
+
+		assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(10));
+		assertChildDead();
+	}
+
+	@Test
+	void aSlowAnswerThatKeepsStreamingIsNotStopped() throws Exception {
+		String delta = "{\"type\":\"stream_event\",\"event\":{\"delta\":{\"type\":\"text_delta\",\"text\":\"x\"}}}";
+		String body = "for i in 1 2 3 4 5 6; do echo '" + delta + "'; sleep 0.2; done\ncat " + RECORDING;
+		ClaudeCliChatModel model = new ClaudeCliChatModel(
+				new ClaudeCliProperties(fake(body).toString(), "sonnet", Duration.ofSeconds(30), Duration.ofMillis(800)), JsonMapper.builder().build());
+
+		assertThat(model.call(new Prompt("ping")).getResult().getOutput().getText()).isEqualTo("PONG");
 	}
 
 	@Test
@@ -216,7 +239,7 @@ class ClaudeCliChatModelTest {
 	}
 
 	private ClaudeCliChatModel model(Path command) {
-		return new ClaudeCliChatModel(new ClaudeCliProperties(command.toString(), "sonnet", Duration.ofSeconds(20)),
+		return new ClaudeCliChatModel(new ClaudeCliProperties(command.toString(), "sonnet", Duration.ofSeconds(20), Duration.ofSeconds(20)),
 				JsonMapper.builder().build());
 	}
 

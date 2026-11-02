@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RealClaudeCliTest {
 
 	private final ClaudeCliChatModel model = new ClaudeCliChatModel(new ClaudeCliProperties(
-			System.getProperty("user.home") + "/.nvm/versions/node/v22.22.3/bin/claude", "haiku", Duration.ofMinutes(2)),
+			System.getProperty("user.home") + "/.nvm/versions/node/v22.22.3/bin/claude", "haiku", Duration.ofMinutes(2), Duration.ofSeconds(60)),
 			JsonMapper.builder().build());
 
 	@Test
@@ -38,7 +38,7 @@ class RealClaudeCliTest {
 	@Test
 	void theConfiguredModelAnswers() {
 		ClaudeCliChatModel sonnet = new ClaudeCliChatModel(new ClaudeCliProperties(
-				System.getProperty("user.home") + "/.nvm/versions/node/v22.22.3/bin/claude", "sonnet", Duration.ofMinutes(2)),
+				System.getProperty("user.home") + "/.nvm/versions/node/v22.22.3/bin/claude", "sonnet", Duration.ofMinutes(2), Duration.ofSeconds(60)),
 				JsonMapper.builder().build());
 
 		ChatResponse response = sonnet.call(new Prompt("Reply with exactly the word PONG and nothing else."));

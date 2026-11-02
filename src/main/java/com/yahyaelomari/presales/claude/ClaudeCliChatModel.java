@@ -7,6 +7,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class ClaudeCliChatModel implements ChatModel {
 
 	private static final int MAX_STDERR_CHARS = 4000;
+
+	private static final Duration WATCHDOG_TICK = Duration.ofMillis(100);
 
 	private final ClaudeCliProperties properties;
 
@@ -159,6 +162,8 @@ public class ClaudeCliChatModel implements ChatModel {
 
 		private volatile String killReason;
 
+		private volatile long lastActivity = System.nanoTime();
+
 		Run(Prompt prompt) {
 			this.prompt = prompt;
 		}
@@ -246,10 +251,24 @@ public class ClaudeCliChatModel implements ChatModel {
 			}
 		}
 
+		// Two limits: a long answer that keeps streaming is fine, a call that went silent is stalled.
 		private void killOnTimeout() {
+			Duration total = ClaudeCliChatModel.this.properties.timeout();
+			Duration idle = ClaudeCliChatModel.this.properties.idleTimeout();
+			long start = System.nanoTime();
 			try {
-				Thread.sleep(ClaudeCliChatModel.this.properties.timeout());
-				this.killReason = "The Claude CLI timed out after " + ClaudeCliChatModel.this.properties.timeout();
+				while (true) {
+					Thread.sleep(WATCHDOG_TICK);
+					long now = System.nanoTime();
+					if (now - start > total.toNanos()) {
+						this.killReason = "The Claude CLI timed out after " + total;
+						break;
+					}
+					if (now - this.lastActivity > idle.toNanos()) {
+						this.killReason = "The Claude CLI stalled: no output for " + idle;
+						break;
+					}
+				}
 				kill();
 			}
 			catch (InterruptedException ex) {
@@ -263,6 +282,7 @@ public class ClaudeCliChatModel implements ChatModel {
 					new InputStreamReader(this.process.getInputStream(), StandardCharsets.UTF_8))) {
 				String line;
 				while ((line = reader.readLine()) != null) {
+					this.lastActivity = System.nanoTime();
 					JsonNode event = parse(line);
 					if (event == null) {
 						continue;
