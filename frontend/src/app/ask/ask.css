@@ -1,0 +1,74 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.5rem;
+}
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}
+h1 {
+  font-size: 1.35rem;
+  margin: 0 0 0.75rem;
+}
+label[for='question'] {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+}
+legend {
+  font-size: 0.9rem;
+  padding: 0 0.25rem;
+}
+.check {
+  display: inline-block;
+  margin: 0.15rem 0.9rem 0.15rem 0;
+  font-size: 0.95rem;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.answer {
+  margin-top: 1rem;
+}
+.text {
+  display: block;
+  line-height: 1.55;
+}
+.status {
+  font-size: 0.9rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  background: var(--surface-alt);
+}
+.status.good {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.status.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.muted {
+  color: var(--muted);
+}
+details {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
